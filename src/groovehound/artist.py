@@ -23,7 +23,6 @@ from typing import Protocol
 from . import follows
 from .db import Follow, LibraryRelease, Store
 from .follows import Discography
-from .library_artists import LibraryArtist
 from .search import Hit
 from .shelves import Tile, out_label
 
@@ -85,10 +84,11 @@ def followed_picture(store: Store, user_id: int, follow: Follow) -> Picture:
     return picture(store, follow.name, groups)
 
 
-def library_pictures(
-    store: Store, user_id: int, artists: Iterable[LibraryArtist]
-) -> dict[str, Picture]:
+def library_pictures(store: Store, user_id: int, artists: Iterable[Named]) -> dict[str, Picture]:
     """The pictures of the library's album artists, by MBID, from their albums in the library."""
+    artists = list(artists)
+    if not artists:
+        return {}
     owned: dict[str, list[str]] = {}
     for release in store.library(user_id):
         if release.release_group_mbid:

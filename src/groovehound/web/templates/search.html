@@ -28,13 +28,17 @@
    page can be reloaded or returned to without asking MusicBrainz again (the answer is cached).
    The hidden Search button comes first, so Enter submits even with the artist box showing. The
    artist box is a checkbox: CSS shows its field, and the server reads it (`box`). A chip
-   changed with something typed searches again (one request, as pressing Enter would). #}
+   changed with something typed searches again (one request, as pressing Enter would). Typing
+   in either box, or opening and closing the artist box, matches your library and wishlist
+   again after a pause (no requests; `_local_matches.html`). #}
+{% set local_hx %}hx-get="/search/local" hx-include="closest form" hx-target="#local-matches" hx-swap="outerHTML" hx-sync="closest form:replace"{% endset %}
 <form class="searchbar" method="get" action="/search" role="search">
   <button type="submit" class="visually-hidden" tabindex="-1">Search</button>
   <label class="bar">
     {{ icon("search") }}
     <input type="search" name="q" value="{{ q }}" maxlength="200" autocomplete="off"
            enterkeyhint="search" placeholder="Albums, songs, artists"
+           {{ local_hx }} hx-trigger="input changed delay:300ms, search"
            aria-label="{% if box %}Title{% else %}Albums, songs, artists{% endif %}"
            {% if not q or prefilled %}autofocus{% endif %}>
     {% if q %}<a class="bar-clear" href="/search" aria-label="Clear">{{ icon("close") }}</a>{% endif %}
@@ -42,7 +46,7 @@
   <label class="bar artist-field">
     <span class="bar-label">Artist</span>
     <input type="search" name="artist" value="{{ artist }}" maxlength="200" autocomplete="off"
-           enterkeyhint="search">
+           enterkeyhint="search" {{ local_hx }} hx-trigger="input changed delay:300ms, search">
   </label>
   <div class="bar-options">
     <fieldset class="kinds" onchange="if (this.form.q.value.trim()) this.form.requestSubmit()">
@@ -51,7 +55,7 @@
       <label><input type="radio" name="kind" value="{{ value }}" {% if kind == value %}checked{% endif %}><span>{{ label }}</span></label>
       {% endfor %}
     </fieldset>
-    <label class="box-toggle"><input type="checkbox" name="box" value="1" {% if box %}checked{% endif %}><span class="box-open">Artist box</span><span class="box-close">Fewer options</span></label>
+    <label class="box-toggle"><input type="checkbox" name="box" value="1" {% if box %}checked{% endif %} {{ local_hx }} hx-trigger="change"><span class="box-open">Artist box</span><span class="box-close">Fewer options</span></label>
   </div>
   {# Saves whatever is typed, with no request to MusicBrainz: a second submit button, posting
      the bar's fields to /captures. Not while looking up something already saved. #}
@@ -64,6 +68,18 @@
   {% endif %}
   {% if capture %}<input type="hidden" name="capture" value="{{ capture.id }}">{% endif %}
 </form>
+
+{# Opened from another page's bar while typing: carry on where the caret was, at the end #}
+{% if prefilled and q %}
+<script>
+  (() => {
+    const input = document.querySelector(".searchbar input[name=q]");
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  })();
+</script>
+{% endif %}
+
+{% include "_local_matches.html" %}
 
 {% if error %}
 <section class="card notice"><p>{{ error }}</p></section>

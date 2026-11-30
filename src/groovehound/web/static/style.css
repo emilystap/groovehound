@@ -294,6 +294,16 @@ select { max-width: 100%; }
 .results .add select { flex: 1 1 12em; min-width: 0; }
 /* An artist row has the name already; following swaps in the button with its name link. */
 .results .artist-row .follow > a { display: none; }
+/* Local matches (as you type): plain rows with no ⋯ menu, so no room kept for one */
+.row.plain { padding-right: 0; }
+.local .more-note { margin: 4px 0 0; }
+/* The bar at the top of every page but Search, on desktop only (Search is a tab on a phone) */
+.topsearch { display: none; }
+@media (min-width: 768px) {
+  .topsearch { display: block; max-width: 480px; padding-top: 4px; }
+  .topsearch .bar { min-height: 44px; }
+  .topsearch .bar input { min-height: 40px; font-size: 15px; }
+}
 .hint { margin: 16px 0; padding: 14px 16px; border: 1px dashed var(--divider); border-radius: 8px; color: var(--muted); font-size: 13px; }
 
 .hits { list-style: none; margin: 0; padding: 0; }

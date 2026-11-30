@@ -53,6 +53,21 @@
   </aside>
 
   <main id="page">
+    {# On desktop, the search bar at the top of every page but Search's own: typing opens Search
+       with the text carried over (`typed=1`: local matches only, until Enter), so there's one
+       results layout and one place where Enter asks MusicBrainz. Without JavaScript, Enter
+       here searches, as Search's own bar does. Hidden on a phone, where Search is a tab. Not
+       `page`: an album opened from Search is in the Search tab too, and has no bar of its own. #}
+    {% if not own_searchbar %}
+    <form class="topsearch" method="get" action="/search" role="search">
+      <label class="bar">
+        {{ icon("search") }}
+        <input type="search" name="q" maxlength="200" autocomplete="off" enterkeyhint="search"
+               placeholder="Albums, songs, artists" aria-label="Search"
+               oninput="if (this.value.trim()) location.assign('/search?typed=1&q=' + encodeURIComponent(this.value))">
+      </label>
+    </form>
+    {% endif %}
     {# The album page has its title in its header instead #}
     {% block appbar %}
     <header class="appbar">
