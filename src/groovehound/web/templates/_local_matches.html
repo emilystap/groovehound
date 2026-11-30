@@ -1,0 +1,73 @@
+{# What's typed, matched in your library and wishlist (`local`: local_search.Matches), with no
+   requests: shown on the search page under the bar, and swapped in as you type (HTMX, after a
+   300 ms pause, /search/local). Plain rows opening the album or artist page; their covers are
+   the server's own (the library's, the wishlist's). Nothing at all when nothing matched, so the
+   page doesn't jump while typing. #}
+<div id="local-matches" class="local-matches" aria-live="polite">
+{% if local and local.any %}
+  {% if local.library %}
+  <section class="results local">
+    <div class="section-head">
+      <h2>In your library</h2>
+      <span class="muted small">as you type</span>
+    </div>
+    <ul class="rows-list">
+      {% for found_artist in local.artists %}
+      {% set picture = local_pictures[found_artist.mbid] %}
+      <li class="row plain artist-row">
+        <a class="row-link" href="/artists/{{ found_artist.mbid }}">
+          <span class="row-cover">{% include "_artist_picture.html" %}</span>
+          <span class="row-names">
+            <span class="row-title">{{ found_artist.name }}</span>
+            <span class="row-detail">Artist · {{ found_artist.albums }} album{{ "s" if found_artist.albums != 1 }} in your library</span>
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+      {% for album in local.albums %}
+      <li class="row plain">
+        <a class="row-link" href="/albums/{{ album.mbid }}">
+          <span class="row-cover"><img src="/cover/{{ album.mbid }}" alt="" width="56" height="56" loading="lazy" onerror="this.remove()"></span>
+          <span class="row-names">
+            <span class="row-title">{{ album.title }}</span>
+            <span class="row-artist">{{ album.artist }}</span>
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if local.more_artists or local.more_albums %}
+    <p class="muted small more-note">
+      {%- if local.more_albums %}{{ local.more_albums }} more album{{ "s" if local.more_albums != 1 }}{% endif %}
+      {%- if local.more_albums and local.more_artists %} and {% endif %}
+      {%- if local.more_artists %}{{ local.more_artists }} more artist{{ "s" if local.more_artists != 1 }}{% endif %}: type more to narrow it down.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if local.wishlist %}
+  <section class="results local">
+    <div class="section-head">
+      <h2>On your wishlist</h2>
+      <a class="small" href="/wishlist">Wishlist</a>
+    </div>
+    <ul class="rows-list">
+      {% for album in local.wishlist %}
+      <li class="row plain">
+        <a class="row-link" href="/albums/{{ album.mbid }}">
+          <span class="row-cover"><img src="/cover/{{ album.mbid }}" alt="" width="56" height="56" loading="lazy" onerror="this.remove()"></span>
+          <span class="row-names">
+            <span class="row-title">{{ album.title }}</span>
+            <span class="row-artist">{{ album.artist }}</span>
+            {% if album.detail %}<span class="row-detail">{{ album.detail }}</span>{% endif %}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if local.more_wishlist %}
+    <p class="muted small more-note">{{ local.more_wishlist }} more on your wishlist: type more to narrow it down.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endif %}
+</div>

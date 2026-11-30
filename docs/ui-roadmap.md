@@ -577,10 +577,20 @@ needs something new (the album page's header) gets a function outside `web/`.
      same. The button isn't there while looking up something already saved. Home's
      *To look up · N* shows only with something waiting. A shared text keeps the bar's 200
      characters.
-  3. **Local matches as you type:** a query over the library (albums and album artists) and the
-     wishlist, outside `web/`; *In your library* and *On your wishlist* groups after a 300 ms
+  3. ✅ **Local matches as you type:** a query over the library (albums and album artists) and
+     the wishlist, outside `web/`; *In your library* and *On your wishlist* groups after a 300 ms
      pause, no requests. On desktop, the bar at the top of every page, opening Search as you
-     type.
+     type. Decided in place: `local_search.matches` reads the tables in Python (a few hundred
+     rows; no index or FTS needed), ignoring case, accents and punctuation; every word typed must
+     start a word of the title or artist, in any order, and "title by artist" or the artist box
+     also match the two apart. Closest first: the title exactly, then starting with what's
+     typed, then all in the title, then spread over title and artist. Nothing under two
+     characters; at most 4 artists, 6 albums and 6 wishlist items (still to buy), with how many
+     more. The groups show whatever the chip, as plain rows without a ⋯ menu, and render on the
+     page itself too (after Enter, and without JavaScript). The top bar goes to
+     `/search?typed=1&q=…` on the first character typed: `typed` shows the local matches only,
+     with the caret at the end, until Enter; without JavaScript Enter there searches. Search
+     itself has no top bar (`own_searchbar`), but an album opened from it does.
   4. **The last pass:** whatever is still on the old CSS goes.
 
   Then 7b (below) adds an *On MusicBrainz* group under 3's local matches.

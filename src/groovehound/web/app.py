@@ -35,6 +35,7 @@ from .. import (
     library_albums,
     library_artists,
     listens,
+    local_search,
     new_releases,
     personal,
     playlists,
@@ -501,6 +502,7 @@ def create_app(settings: Settings) -> FastAPI:
         capture: int | None = None,
         saved: int | None = None,
         title: str = "",
+        typed: str = "",
     ) -> HTMLResponse:
         """The search bar; with something typed, one MusicBrainz search (or its cached answer),
         read as `search.read` says. `box=1`: the artist box is open (`artist`); `words=1`:
@@ -508,10 +510,11 @@ def create_app(settings: Settings) -> FastAPI:
         opens it with its text in the bar, not yet searched, and saving a result files it on
         the item. `saved`: a capture just saved from the bar without JavaScript, to say so.
         `title` (with `artist`) is the old form's, for links made before the one bar: it opens
-        the artist box."""
+        the artist box. `typed=1`: opened from the bar at the top of another page while typing,
+        so only the local matches show until Enter."""
         if title and not q:
             q, box = title, "1" if artist else box
-        run = True
+        run = typed != "1"
         if capture is not None and not q and (found := store.capture(user.id, capture)):
             (q, kind), run = from_saved(found.text), False
         return search_page_for(
@@ -580,6 +583,7 @@ def create_app(settings: Settings) -> FastAPI:
             "search.html",
             {
                 "page": "search",
+                "own_searchbar": True,  # no bar at the top (base.html): this is the bar
                 "kind": kind,
                 "q": q,
                 "artist": by if box else "",
@@ -609,9 +613,41 @@ def create_app(settings: Settings) -> FastAPI:
                 "shared": shared,
                 "saved_capture": saved,
                 "save_text": saved_text(q, by if box else "", kind),
+                **local_context(store, user, q, by if box else ""),
                 "here": str(request.url.path)
                 + (f"?{request.url.query}" if request.url.query else ""),
             },
+        )
+
+    def local_context(store: Store, user: User, q: str, by: str) -> dict[str, object]:
+        """What's typed, matched in the library and wishlist (no requests), for
+        `_local_matches.html`."""
+        found = local_search.matches(store, user.id, q, by)
+        return {
+            "local": found,
+            "local_pictures": artist.library_pictures(store, user.id, found.artists),
+        }
+
+    @app.get("/search/local", response_class=HTMLResponse)
+    def local_matches(
+        request: Request,
+        store: StoreDep,
+        user: UserDep,
+        q: str = "",
+        artist: str = "",
+        box: str = "",
+    ) -> Response:
+        """The local matches alone, as you type (HTMX, after a pause): no requests. A plain
+        request goes to the search page with them, not searched."""
+        if not request.headers.get("HX-Request"):
+            query = {"q": q, "artist": artist, "box": box, "typed": "1"}
+            return RedirectResponse(
+                "/search?" + urlencode({k: v for k, v in query.items() if v}), status_code=303
+            )
+        return templates.TemplateResponse(
+            request,
+            "_local_matches.html",
+            local_context(store, user, clean(q), clean(artist) if box == "1" else ""),
         )
 
     @app.post("/wishlist")
