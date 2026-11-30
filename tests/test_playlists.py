@@ -185,8 +185,12 @@ def test_albums_in_playlist_order_with_their_songs(tmp_path: Path):
         exploration, _ = playlists.playlists(store, OWNER_ID, USER, now=NOW)
         assert [h.mbid for h in exploration.releases] == [RG_NEBULOUS]
         assert exploration.hidden == 3
-        assert playlists.listed(store, USER, RG_SINGULARITY)  # still on it: its cover is fine
-        assert not playlists.listed(store, USER, "0a663aab-76e3-4bf8-8b73-39f5c076bcff")
+        assert playlists.listed(
+            store, USER, RG_SINGULARITY, now=NOW
+        )  # still on it: its cover is fine
+        assert not playlists.listed(store, USER, "0a663aab-76e3-4bf8-8b73-39f5c076bcff", now=NOW)
+        later = NOW + timedelta(days=13, hours=12)  # both expired: not listed any more
+        assert not playlists.listed(store, USER, RG_SINGULARITY, now=later)
 
 
 def test_a_failed_playlist_is_fetched_on_the_next_wake_up(tmp_path: Path):
