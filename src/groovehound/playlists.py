@@ -172,16 +172,20 @@ def playlists(
     return found
 
 
-def listed(store: Store, user_name: str, release_group_mbid: str) -> bool:
+def listed(
+    store: Store, user_name: str, release_group_mbid: str, *, now: datetime | None = None
+) -> bool:
     """Whether a shown playlist has a recording on this release group (so its cover may be
     fetched)."""
-    return find(store, user_name, release_group_mbid) is not None
+    return find(store, user_name, release_group_mbid, now=now) is not None
 
 
-def find(store: Store, user_name: str, release_group_mbid: str) -> Hit | None:
+def find(
+    store: Store, user_name: str, release_group_mbid: str, *, now: datetime | None = None
+) -> Hit | None:
     """The release group as the first shown playlist with a recording on it has it, dismissed
     or not; None if none has. No request."""
-    for playlist in shown(store, user_name):
+    for playlist in shown(store, user_name, now=now):
         releases, _ = _releases(store, playlist.mbid)
         if hit := next((h for h in releases or () if h.mbid == release_group_mbid), None):
             return hit
