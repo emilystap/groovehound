@@ -3,10 +3,10 @@
 #   docker run -p 8080:8080 -v groovehound-data:/data -e GROOVEHOUND_CONTACT=you@example.com groovehound
 
 # Base images are pinned by digest; Dependabot keeps the digests current (.github/dependabot.yml).
-FROM ghcr.io/astral-sh/uv:0.13@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 AS uv
+FROM ghcr.io/astral-sh/uv:0.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
 
 # --- Build: install the locked dependencies and the app into /app/.venv -----------------
-FROM python:3.13-slim@sha256:ae14d4ce8771606477a81446e7ef429edd6762305fc50c84507c1041fa8285d1 AS build
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
 COPY --from=uv /uv /bin/uv
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable
 
 # --- Runtime -----------------------------------------------------------------------------
-FROM python:3.13-slim@sha256:ae14d4ce8771606477a81446e7ef429edd6762305fc50c84507c1041fa8285d1
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 LABEL org.opencontainers.image.title="Groovehound" \
       org.opencontainers.image.description="Wishlist, new releases and recommendations from MusicBrainz and ListenBrainz" \
