@@ -1,3 +1,5 @@
+import urllib.error
+
 import pytest
 
 from groovehound import __version__
@@ -102,6 +104,44 @@ def test_spent_window_holds_the_next_request():
 def test_server_errors_stop():
     with pytest.raises(ServiceError):
         make_client(FakeOpener(500), FakeClock()).get_json("/x")
+
+
+def test_504_is_retried_once_then_succeeds():
+    clock = FakeClock()
+    client = make_client(FakeOpener(504, {"ok": 1}), clock)
+    assert client.get_json("/x") == {"ok": 1}
+    assert clock.slept == [15.0]
+
+
+def test_a_second_504_gives_up():
+    clock = FakeClock()
+    client = make_client(FakeOpener(504, 504), clock)
+    with pytest.raises(ServiceError) as caught:
+        client.get_json("/x")
+    assert caught.value.status == 504
+    assert client.requests == 2
+    assert clock.slept == [15.0]
+
+
+def test_errors_name_the_server_without_its_password():
+    def unreachable(request, timeout=0):
+        raise urllib.error.URLError("refused")
+
+    for opener, message in (
+        (FakeOpener(500), "service answered 500 for /x at mirror:5000"),
+        (unreachable, "Couldn't reach service at mirror:5000: refused"),
+        (FakeOpener(b"<html>"), "Unexpected reply from service at mirror:5000: "),
+    ):
+        client = JsonClient(
+            api_root="http://me:secret@mirror:5000/ws/2",
+            limiter=RateLimiter(0),
+            contact=CONTACT,
+            opener=opener,
+        )
+        with pytest.raises(ServiceError) as caught:
+            client.get_json("/x")
+        assert str(caught.value).startswith(message)
+        assert "secret" not in str(caught.value)
 
 
 def test_requested_wait():

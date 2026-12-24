@@ -154,8 +154,8 @@ interval = 0                      # seconds between requests; only for a server 
 
 ### When the mirror is down
 
-A failed run pauses MusicBrainz requests for an hour, as with musicbrainz.org, and pages say
-MusicBrainz couldn't be reached. **There's no automatic fallback** to musicbrainz.org: work paced
+A failed run pauses MusicBrainz requests for an hour (or until a restart), as with
+musicbrainz.org, and pages say MusicBrainz couldn't be reached, and at which server. **There's no automatic fallback** to musicbrainz.org: work paced
 for a mirror at `interval = 0` would land on the public server. Going back is a settings change:
 clear `api_root` (and `interval`) and restart.
 
