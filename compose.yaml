@@ -2,7 +2,7 @@
 # Replace the /path/to/... host paths with your own.
 services:
   groovehound:
-    image: ghcr.io/emilystap/groovehound:latest
+    image: ghcr.io/windhoundd/groovehound:latest
     container_name: groovehound
     restart: unless-stopped
     user: "568:568" # needs write access to /data

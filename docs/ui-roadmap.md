@@ -6,7 +6,7 @@ text rows with 64 px covers. This plan reworks it along the lines of music strea
 (Spotify, YouTube Music): covers first, shelves that scroll sideways, real album and artist
 pages, and a bottom tab bar on a phone, which is where it's mostly used (the installed app, 1e).
 
-Planned 2026-11-02, after 5k's backend and 2e (emilystap/groovehound#38). The visual direction
+Planned 2026-11-02, after 5k's backend and 2e (windhoundd/groovehound#38). The visual direction
 was chosen from mockups of three: A, close to the streaming apps and dark first (see
 "Decisions").
 

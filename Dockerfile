@@ -29,7 +29,7 @@ FROM python:3.13-slim@sha256:ae14d4ce8771606477a81446e7ef429edd6762305fc50c84507
 
 LABEL org.opencontainers.image.title="Groovehound" \
       org.opencontainers.image.description="Wishlist, new releases and recommendations from MusicBrainz and ListenBrainz" \
-      org.opencontainers.image.source="https://github.com/emilystap/groovehound" \
+      org.opencontainers.image.source="https://github.com/windhoundd/groovehound" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 ARG UID=568
