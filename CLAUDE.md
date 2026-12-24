@@ -36,6 +36,10 @@ requests. See the roadmap's Ground rules.
 - Actions are pinned to full commit SHAs and Docker base images to digests, with Dependabot
   (`.github/dependabot.yml`) keeping them current. Only `image.yml`'s `publish` job can write
   to GHCR.
+- **Releasing a version**: once `test` and `build` have finished on the `main` commit, tag that
+  commit `vX.Y.Z` and push the tag; `image.yml` publishes `X.Y.Z` and `X.Y`. The ruleset
+  "Protect version tags" (`v*`, no bypass) requires both checks on the tagged commit and blocks
+  moving or deleting the tag afterwards, so a bad release gets a new version number.
 - **Multi-user ready, single user today**: user-owned rows carry `user_id`; caches are shared.
   Routes get the user only through `web/app.py::current_user` (always `OWNER_ID` for now).
 - **Config precedence**: defaults < `config.toml` < `GROOVEHOUND_*` env vars < CLI flags.
