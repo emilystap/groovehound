@@ -705,7 +705,7 @@ only phase 1 and could move earlier; 5d needs phase 2; 5f works best with phases
 ### 6. Notifications and polish
 
 - 6a Gotify (like tagdrifter) when a followed artist has a new release; a weekly digest option.
-- 6b Login (tagdrifter's scrypt + signed cookie, CSRF guard).
+- 6b Login (tagdrifter's scrypt + signed cookie). Its CSRF guard is in already (`web/csrf.py`).
 - 6c Release calendar: upcoming releases (future release dates) on their own page.
 - Later: ntfy / webhooks, an RSS/Atom feed of new releases, export/import of follows and the
   wishlist (JSON / CSV), MusicBrainz collections sync (needs OAuth; would let the wishlist live

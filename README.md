@@ -45,6 +45,12 @@ A new follow is for albums and EPs; set `[follows] types` (or `GROOVEHOUND_FOLLO
 start with others, e.g. `["album", "ep", "single"]`. Each follow can be changed on its artist
 page.
 
+### Who can use it
+
+There's no login yet: anyone who can reach Groovehound can use it, so keep it on your own network.
+Changes sent by other websites open in your browser are refused (CSRF protection). Behind a
+reverse proxy, pass the original `Host` header on (Caddy and Traefik do by default).
+
 ### On your phone
 
 Served over HTTPS (behind a reverse proxy, with root-relative URLs throughout), Groovehound can
