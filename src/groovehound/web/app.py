@@ -2,7 +2,8 @@
 
 Each request opens its own Store. Routes that act for a user get it from `current_user`, the
 only place that decides who that is: today always the owner (`db.OWNER_ID`); with accounts,
-the logged-in user from the session. While the app runs, `reconcile.Reconciler` re-browses
+the logged-in user from the session. Every POST is checked for coming from another website first
+(csrf.py). While the app runs, `reconcile.Reconciler` re-browses
 followed artists in the background (roadmap 2c), `covers_ahead.CoverFetcher` caches their covers
 (roadmap 2e), and `library.LibraryScanner` scans the music folder, if there is one (roadmap 5a).
 """
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
-from collections.abc import AsyncIterator, Iterable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -56,6 +57,7 @@ from ..db import OWNER_ID, Capture, Store, User, WishlistItem, local_date, local
 from ..reconcile import Reconciler
 from ..search import KINDS, clean, from_saved, read, saved_text, search
 from ..share import parse_share
+from . import csrf
 
 MAX_NOTES = 2000  # characters of a wishlist item's notes
 MAX_CAPTURE = 500  # characters of a quick capture
@@ -140,6 +142,14 @@ def create_app(settings: Settings) -> FastAPI:
         types_label=follows.types_label,
     )
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+    @app.middleware("http")
+    async def refuse_cross_site(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if csrf.is_cross_site(request.method, request.headers):
+            return PlainTextResponse("Cross-site request refused.", status_code=403)
+        return await call_next(request)
 
     @app.get("/healthz", response_class=PlainTextResponse)
     def healthz() -> str:

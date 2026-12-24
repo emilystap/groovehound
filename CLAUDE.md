@@ -42,6 +42,8 @@ requests. See the roadmap's Ground rules.
   moving or deleting the tag afterwards, so a bad release gets a new version number.
 - **Multi-user ready, single user today**: user-owned rows carry `user_id`; caches are shared.
   Routes get the user only through `web/app.py::current_user` (always `OWNER_ID` for now).
+- **CSRF guard** (`web/csrf.py`, ported from tagdrifter): middleware refuses any POST that comes from
+  another site. So anything that changes data must be a POST, never a GET.
 - **Config precedence**: defaults < `config.toml` < `GROOVEHOUND_*` env vars < CLI flags.
 - Deployments may sit behind an HTTPS reverse proxy: templates use root-relative URLs.
 - **The UI is meant to be replaceable**: logic (searching, caching, rules about requests,
