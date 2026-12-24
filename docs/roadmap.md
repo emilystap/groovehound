@@ -44,7 +44,8 @@ non-profit (MetaBrainz), and every feature below is designed around these limits
 - A User-Agent of `Groovehound/<version> ( <contact> )`. The operator's contact (an email or
   URL) is **required**: any outbound feature refuses to start without it.
 - Errors stop the run. MusicBrainz 503: back off 15 s then 60 s (or `Retry-After`, if longer),
-  then give up; ListenBrainz 429: wait `X-RateLimit-Reset-In`. A failed run pauses that service
+  then give up; ListenBrainz 429: wait `X-RateLimit-Reset-In`. A 504 from either (a gateway
+  timeout, often over in seconds) gets one retry after 15 s. A failed run pauses that service
   for an hour, so repeated clicks during an outage don't keep poking it.
 - Background jobs **never wake at a fixed time of day**. They trickle: wake at a random interval,
   do a small batch, sleep again. Refresh intervals are randomized so work doesn't bunch up.

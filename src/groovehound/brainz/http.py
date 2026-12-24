@@ -13,6 +13,8 @@ https://listenbrainz.readthedocs.io/en/latest/users/api/index.html). So, for eve
 - a 503 (MusicBrainz) or 429 (ListenBrainz) backs off `BACKOFF` (15 s, then 60 s), or longer if
   the service asks (`Retry-After`, `X-RateLimit-Reset-In`), then gives up with `ServiceError`;
   a wait over `MAX_RETRY_WAIT` gives up at once rather than block a thread;
+- a 504 (a gateway gave up on a busy server) is often over in seconds, so it gets one retry,
+  after the first `BACKOFF` wait, before giving up the same way;
 - when ListenBrainz says the window is spent (`X-RateLimit-Remaining: 0`), the limiter holds the
   next request until the window resets, before it can be refused;
 - responses are requested gzip-compressed.
@@ -45,7 +47,8 @@ log = logging.getLogger(__name__)
 MIN_INTERVAL = 1.5  # seconds from one response to the next request; the documented limit is 1/s
 BACKOFF = (15.0, 60.0)  # waits after a 503 / 429 before retrying; then give up
 MAX_RETRY_WAIT = 300.0  # a longer requested wait ends the call instead of blocking the thread
-RETRY_STATUSES = frozenset({429, 503})
+RETRY_STATUSES = frozenset({429, 503, 504})
+GATEWAY_TIMEOUT = 504  # retried once, not through the whole backoff
 PAUSE_AFTER_ERROR = 3600.0  # a failed run stops new runs for this long (or as asked, if longer)
 
 
@@ -192,6 +195,9 @@ class JsonClient:
         headers: Mapping[str, str] | None = None,
     ) -> None:
         self.api_root = api_root.rstrip("/")
+        # For error messages: the server asked, since MusicBrainz can be a mirror. Without any
+        # user:password@ from the URL.
+        self.server = urllib.parse.urlsplit(self.api_root).netloc.rpartition("@")[2]
         self.user_agent = user_agent(contact)
         self.limiter = limiter
         self.timeout = timeout
@@ -210,7 +216,9 @@ class JsonClient:
         try:
             return json.loads(body)
         except ValueError as exc:
-            raise ServiceError(f"Unexpected reply from {self.service}: {exc}") from exc
+            raise ServiceError(
+                f"Unexpected reply from {self.service} at {self.server}: {exc}"
+            ) from exc
 
     def get_bytes(self, path: str, accept: str) -> tuple[bytes, str]:
         """GET `api_root + path` as raw bytes, with its Content-Type. Redirects are followed
@@ -249,28 +257,39 @@ class JsonClient:
                 if exc.code == 404:
                     raise NotFound(path) from exc
                 wait = requested_wait(exc.headers) if exc.code in RETRY_STATUSES else None
+                retries = 1 if exc.code == GATEWAY_TIMEOUT else len(self.backoff)
                 if (
                     exc.code in RETRY_STATUSES
-                    and attempt < len(self.backoff)
+                    and attempt < min(retries, len(self.backoff))
                     and (wait or 0) <= MAX_RETRY_WAIT
                 ):
                     delay = max(self.backoff[attempt], wait or 0)
-                    log.warning("%s is rate limiting us; waiting %.0fs", self.service, delay)
+                    log.warning(
+                        "%s at %s answered %d; waiting %.0fs before retrying",
+                        self.service,
+                        self.server,
+                        exc.code,
+                        delay,
+                    )
                     self.limiter.pause(delay)
                     continue
                 if wait is not None:
                     self.limiter.pause(wait)  # in case another run starts sooner
                 raise ServiceError(
-                    f"{self.service} answered {exc.code} for {path}"
+                    f"{self.service} answered {exc.code} for {path} at {self.server}"
                     + (f" (retry after {wait:.0f}s)" if wait else ""),
                     retry_after=wait,
                     status=exc.code,
                 ) from exc
             except (urllib.error.URLError, OSError) as exc:
                 reason = getattr(exc, "reason", exc)
-                raise ServiceError(f"Couldn't reach {self.service}: {reason}") from exc
+                raise ServiceError(
+                    f"Couldn't reach {self.service} at {self.server}: {reason}"
+                ) from exc
             except (ValueError, EOFError) as exc:  # e.g. a broken gzip body
-                raise ServiceError(f"Unexpected reply from {self.service}: {exc}") from exc
+                raise ServiceError(
+                    f"Unexpected reply from {self.service} at {self.server}: {exc}"
+                ) from exc
         raise AssertionError("unreachable")
 
     def _respect_window(self, headers: Mapping[str, str]) -> None:
