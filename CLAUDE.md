@@ -28,7 +28,7 @@ requests. See the roadmap's Ground rules.
   revisit once both projects have settled (see the roadmap's open questions).
 - Work goes through feature branches and squash-merged PRs: `main` is protected (ruleset
   "Protect main": PR required, squash only, required checks `test` and `build`) and publishes
-  `ghcr.io/emilystap/groovehound:latest`. Workflows `ci.yml` (ruff + pytest) and `image.yml`
+  `ghcr.io/windhoundd/groovehound:latest`. Workflows `ci.yml` (ruff + pytest) and `image.yml`
   (build, smoke test with `--network none`, push from main and `v*` tags), both starting with
   a `changes` job (`.github/scripts/code-changed.sh`) that skips them for docs-only changes
   (`docs/**`, `CLAUDE.md`, `LICENSE`). Never use `paths-ignore` on these workflows: the
